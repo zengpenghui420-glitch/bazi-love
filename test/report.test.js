@@ -96,13 +96,13 @@ assert.strictEqual(male.flow.some(it => it.y < male.flow[0].y), false);
 const text = Bazi.plain(male);
 assert.strictEqual(text.includes('%'), false);
 assert.strictEqual(text.includes('月老'), false);
-assert.ok(text.includes('日主（'));
-assert.ok(text.includes('大运（'));
-assert.ok(text.includes('夫妻宫（'));
-assert.ok(text.includes('配偶星（'));
-assert.ok(text.includes('喜用（'));
-assert.ok(text.includes('三天折一年'));
-assert.ok(text.includes('顺排'));
+assert.ok(text.includes('日主是己土'));
+assert.ok(text.includes('喜用火、土，忌木'));
+assert.ok(text.includes('此造顺排'));
+assert.ok(text.includes('起运于惊蛰'));
+assert.ok(text.includes('正缘是「星藏不露」'));
+assert.strictEqual(text.includes('（其他干支'), false);
+assert.strictEqual(text.includes('日主（'), false);
 
 const female = Bazi.buildReport({ y: 1984, m: 2, d: 15, hour: 6, sex: 'f' }, { asOfYear: 2026 });
 assert.strictEqual(female.forward, false);
@@ -152,7 +152,7 @@ assert.strictEqual(unk.hourUnknown, true);
 assert.strictEqual(unk.pillars[3].unknown, true);
 assert.strictEqual(unk.meta.calibrated, false);
 const unkText = Bazi.plain(unk);
-assert.ok(unkText.includes('大运的细节因此有限') || unkText.includes('细节因此有限'));
+assert.ok(unkText.includes('大运细节有限'));
 const boundary = Bazi.buildReport({ y: 1984, m: 3, d: 5, hour: -1, sex: 'm' }, { asOfYear: 2026 });
 assert.ok(Bazi.plain(boundary).includes('节气交界'));
 assert.strictEqual(Bazi.plain(unk).includes('节气交界'), false);
@@ -183,8 +183,15 @@ for (let y = 1984; y <= 1996 && seen.size < want.size; y++){
 }
 for (const name of want) assert.ok(seen.has(name), 'missing type ' + name + ' got ' + [...seen].join(','));
 
-const banned = ['小奶狗', '甜宠', '治愈暖', '月老', '%', '方位就能', '准确率'];
+const banned = [
+  '小奶狗', '甜宠', '治愈暖', '月老', '%', '方位就能', '准确率',
+  '下表是天干', '旺衰看三处', '固定的扶抑计法', '五行按天干每个计 1',
+  '十神分成比劫', '事业和财只看食伤', '阳年男命、阴年女命顺排',
+  '某一年入选，只因三件事', '不打分，不排心', '沐浴位',
+  '类型只根据最有力的那一处', '合冲只取五合',
+  '不写长相', '不另取外貌', '不对应方位', '这与方位无关',
+  '十神（', '日主（', '喜用（', '大运（', '夫妻宫（', '配偶星（'
+];
 for (const s of banned) assert.strictEqual(text.includes(s), false, s);
-assert.ok(text.includes('不对应方位'));
 
 console.log('ok', male.pillars.map(p => p.gan + p.zhi).join(' '), male.zy.name, 'types', [...seen].join(' '));
