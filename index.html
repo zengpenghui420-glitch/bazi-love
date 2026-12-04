@@ -71,11 +71,14 @@ input[type=text],select{width:100%;padding:11px 12px;border:1px solid #E2C7AE;bo
 .bar .tr{flex:1;height:10px;background:#F2E2D4;border-radius:6px;overflow:hidden}
 .bar .f{height:100%;border-radius:6px}
 .bar .c{width:32px;text-align:right;color:var(--muted);font-size:12px}
-.yunrow{display:flex;gap:6px;margin:0 0 10px}
-.ys{flex:1;min-width:0;background:#FFF6EE;border:1px solid #E8C9AE;border-radius:10px;padding:6px 2px;text-align:center}
-.ys b{display:block;font-family:var(--serif);color:var(--red);font-size:16px}
-.ys small{display:block;color:var(--muted);font-size:10px;line-height:1.35}
-.ys.cur{background:#F8E1DA;border-color:var(--red2)}
+.yuntab{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.yr{background:#FFF6EE;border:1px solid #E8C9AE;border-radius:10px;padding:6px 8px}
+.yr b{font-family:var(--serif);color:var(--red);font-size:16px;margin-right:6px}
+.yr em{font-style:normal;font-size:12px;color:var(--ink)}
+.yr small{display:block;color:var(--muted);font-size:10px;line-height:1.35;margin-top:2px}
+.yr.cur{background:#F8E1DA;border-color:var(--red2)}
+.chart .tiny{font-size:10px;line-height:1.35}
+.factline{font-size:13px;line-height:1.7;color:#5E3A3E;margin:8px 0 0}
 .zyname{text-align:center;border:1px solid #E7B7A8;border-radius:14px;padding:12px 10px;margin-bottom:10px;background:linear-gradient(180deg,#FFF8F3,#FDE8DC)}
 .zyname .k{font-family:var(--serif);letter-spacing:4px;color:var(--gold);font-size:12px}
 .zyname .n{font-family:var(--serif);font-size:26px;color:var(--red);font-weight:700;margin-top:4px}
@@ -249,13 +252,17 @@ function showCities(q){
 
 function parasHtml(arr){return (arr||[]).map(t=>'<p class="p">'+esc(t)+'</p>').join('')}
 function chartHtml(ps){
-  const cell=(p,html)=>'<div class="'+(p.day?'day ':'')+(p.unknown?'unk':'')+'">'+(p.unknown?'？':html)+'</div>';
+  const cell=(p,html,tiny)=>'<div class="'+(p.day?'day ':'')+(p.unknown?'unk ':'')+(tiny?'tiny':'')+'">'+(p.unknown?'？':html)+'</div>';
+  const row=(lab,html,tiny)=>'<div class="lab">'+lab+'</div>'+ps.map(p=>cell(p,html(p),tiny)).join('');
   return '<div class="chart"><div class="corner"></div>'+ps.map(p=>'<div class="h'+(p.day?' day':'')+'">'+p.label+'</div>').join('')
-    +'<div class="lab">十神</div>'+ps.map(p=>cell(p,esc(p.ganGod))).join('')
-    +'<div class="lab">天干</div>'+ps.map(p=>cell(p,'<b class="e'+p.ganEl+'">'+esc(p.gan)+'</b>')).join('')
-    +'<div class="lab">地支</div>'+ps.map(p=>cell(p,'<b class="e'+p.zhiEl+'">'+esc(p.zhi)+'</b>')).join('')
-    +'<div class="lab">藏干</div>'+ps.map(p=>cell(p,p.hide.map(h=>'<span class="e'+h.el+'">'+esc(h.gan)+'</span>').join('<br>'))).join('')
-    +'<div class="lab">藏神</div>'+ps.map(p=>cell(p,p.zhiGods.map(esc).join('<br>'))).join('')
+    +row('十神',p=>esc(p.ganGod))
+    +row('天干',p=>'<b class="e'+p.ganEl+'">'+esc(p.gan)+'</b>')
+    +row('地支',p=>'<b class="e'+p.zhiEl+'">'+esc(p.zhi)+'</b>')
+    +row('藏干',p=>p.hide.map(h=>'<span class="e'+h.el+'">'+esc(h.gan)+'</span>').join('<br>'))
+    +row('藏神',p=>p.zhiGods.map(esc).join('<br>'))
+    +row('纳音',p=>esc(p.nayin),true)
+    +row('长生',p=>esc(p.dishi),true)
+    +row('空亡',p=>p.kong?'空':'—',true)
     +'</div>';
 }
 function barsHtml(counts){
@@ -269,17 +276,18 @@ function renderResult(){
   $('report').innerHTML=
     '<div class="facts"><div><em>公历</em><span>'+esc(m.solar)+'</span></div><div><em>农历</em><span>'+esc(m.lunar)+'</span></div><div><em>时辰</em><span>'+esc(m.hour)+'</span></div><div><em>真太阳时</em><span>'+(m.calibrated?'已校准':'未校准')+'</span></div></div>'
     +'<h2 class="part"><i>上篇</i><b>你的八字</b></h2>'
-    +'<section class="sec"><h3><span>一</span>四柱</h3>'+parasHtml(r.paras.pillars)+chartHtml(r.pillars)+'</section>'
-    +'<section class="sec"><h3><span>二</span>日主与旺衰</h3>'+parasHtml(r.paras.strength)+'</section>'
+    +'<section class="sec" id="secPillars"><h3><span>一</span>四柱</h3>'+parasHtml(r.paras.pillars)+chartHtml(r.pillars)+'<p class="factline">'+esc(r.paras.plate[0])+'</p>'+'<p class="p">'+r.paras.shensha.map(esc).join('。')+'。</p>'+parasHtml(r.paras.relations)+'</section>'
+    +'<section class="sec" id="secDm"><h3><span>二</span>日主与旺衰</h3>'+parasHtml(r.paras.strength)+'</section>'
     +'<section class="sec"><h3><span>三</span>五行与喜用忌</h3>'+barsHtml(r.counts)+parasHtml(r.paras.wuxing)+'</section>'
     +'<section class="sec"><h3><span>四</span>十神看你</h3>'+parasHtml(r.paras.gods)+'</section>'
     +'<section class="sec"><h3><span>五</span>事业与财运倾向</h3>'+parasHtml(r.paras.career)+'</section>'
-    +'<section class="sec"><h3><span>六</span>大运</h3><div class="yunrow">'+r.steps.filter(s=>s.show&&s.gz).map(s=>'<div class="ys'+(s.current?' cur':'')+'"><b>'+esc(s.gz)+'</b><small>'+s.startAge+'–'+s.endAge+'岁</small><small>'+(s.current?'当前十年':s.startYear+'–'+s.endYear)+'</small></div>').join('')+'</div>'+parasHtml(r.paras.yun)+'</section>'
-    +'<h2 class="part"><i>下篇</i><b>你的姻缘</b></h2>'
+    +'<section class="sec" id="secYun"><h3><span>六</span>大运</h3><div class="yuntab">'+r.steps.filter(s=>s.gz).map(s=>'<div class="yr'+(s.current?' cur':'')+'"><b>'+esc(s.gz)+'</b><em>'+esc(s.ganGod)+'</em><small>'+(s.current?'当前 · ':'')+s.startAge+'–'+s.endAge+'岁 · '+s.startYear+'–'+s.endYear+'</small></div>').join('')+'</div>'+parasHtml(r.paras.yun)+'</section>'
+    +'<h2 class="part" id="secLove"><i>下篇</i><b>你的姻缘</b></h2>'
     +'<section class="sec"><h3><span>七</span>夫妻宫与配偶星</h3>'+parasHtml(r.paras.palace)+'</section>'
     +'<section class="sec"><h3><span>八</span>正缘类型</h3><div class="zyname"><div class="k">正缘类型</div><div class="n">'+esc(r.zy.name)+'</div></div>'+parasHtml(r.paras.zy)+'</section>'
-    +'<section class="sec"><h3><span>九</span>姻缘流年</h3>'+parasHtml(r.paras.years)+'</section>'
-    +'<section class="sec"><h3><span>十</span>相处要点</h3><ol class="tips">'+r.paras.tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol></section>';
+    +'<section class="sec" id="secLoveYun"><h3><span>九</span>姻缘大运</h3>'+parasHtml(r.paras.loveYun)+'</section>'
+    +'<section class="sec"><h3><span>十</span>姻缘流年</h3>'+parasHtml(r.paras.years)+'</section>'
+    +'<section class="sec"><h3><span>十一</span>相处要点</h3><ol class="tips">'+r.paras.tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol></section>';
   show('result');
 }
 function buildResult(){

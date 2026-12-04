@@ -216,6 +216,9 @@
       var hide = hides[i].map(function(g, idx){
         return {gan:g, el:GAN_EL[g], god:zhiGods[i][idx], rank:RANK_NAME[idx]};
       });
+      var nayin = [ec.getYearNaYin(), ec.getMonthNaYin(), ec.getDayNaYin(), hourUnknown?'':ec.getTimeNaYin()][i];
+      var dishi = [ec.getYearDiShi(), ec.getMonthDiShi(), ec.getDayDiShi(), hourUnknown?'':ec.getTimeDiShi()][i];
+      var xunkong = [ec.getYearXunKong(), ec.getMonthXunKong(), ec.getDayXunKong(), hourUnknown?'':ec.getTimeXunKong()][i];
       pillars.push({
         key:['year','month','day','time'][i],
         label:PILLAR_NAME[i],
@@ -225,9 +228,25 @@
         ganGod:ganGods[i],
         hide:hide,
         zhiGods:zhiGods[i].slice(),
+        nayin:nayin,
+        dishi:dishi,
+        xunkong:xunkong,
+        kong:xunkong.indexOf(zhis[i])>=0,
         day:i===2
       });
     }
+    var extras = {
+      dayKong:ec.getDayXunKong(),
+      taiYuan:ec.getTaiYuan(),
+      taiNaYin:ec.getTaiYuanNaYin(),
+      ziZuo:ec.getDayDiShi(),
+      mingGong:hourUnknown?'':ec.getMingGong(),
+      mingNaYin:hourUnknown?'':ec.getMingGongNaYin(),
+      shenGong:hourUnknown?'':ec.getShenGong(),
+      shenNaYin:hourUnknown?'':ec.getShenGongNaYin()
+    };
+    var shensha = shenSha(dayGan, zhis[0], dayZhi, pillars);
+    var relations = relationFacts(pillars);
 
     /* 五行：天干每个 1；藏干本气 1、中气 0.6、余气 0.3 */
     var counts = {木:0,火:0,土:0,金:0,水:0};
@@ -242,6 +261,7 @@
     var score = 0;
     var monthZhi = zhis[1];
     var monthMain = hides[1][0];
+    var geju = gejuLine(monthMain, gans);
     var lingRel = relEl(dmEl, GAN_EL[monthMain]);
     score += LING_PTS[lingRel];
     var roots = [];
@@ -299,7 +319,7 @@
     var forward = !!yun.isForward();
     var yearYang = !!YANG[gans[0]];
     var jie = forward ? lunar.getNextJie() : lunar.getPrevJie();
-    var daList = yun.getDaYun(10);
+    var daList = yun.getDaYun(11);
     var steps = daList.map(function(d, idx){
       var gz = d.getGanZhi();
       var step = {
@@ -321,17 +341,7 @@
       return step;
     });
     var currentIdx = 0;
-    steps.forEach(function(s, i){ if (s.current) currentIdx = i; });
-    var showIdx = [];
-    if (currentIdx===0){
-      showIdx = [1,2,3].filter(function(i){return steps[i]});
-    } else {
-      if (steps[currentIdx-1] && steps[currentIdx-1].gz) showIdx.push(currentIdx-1);
-      showIdx.push(currentIdx);
-      if (steps[currentIdx+1]) showIdx.push(currentIdx+1);
-      if (steps[currentIdx+2]) showIdx.push(currentIdx+2);
-    }
-    steps.forEach(function(s, i){ s.show = showIdx.indexOf(i)>=0; });
+    steps.forEach(function(s, i){ if (s.current) currentIdx = i; s.show = !!s.gz; });
 
     /* 配偶星 */
     var stars = occurrences.filter(function(o){return isSpouseGod(o.god, sex)}).map(function(o){
@@ -368,7 +378,13 @@
 
     var paras = {};
     paras.pillars = pillarParas(meta, hourUnknown, hour, dayChanged, chartTime, chartLunar, boundary);
-    paras.strength = strengthParas(dayGan, dmEl, level, monthZhi, monthMain, lingRel, roots, stemNotes, hourUnknown);
+    var plate = ['日空'+extras.dayKong, '胎元'+extras.taiYuan+extras.taiNaYin, '自坐'+extras.ziZuo];
+    if (extras.mingGong) plate.push('命宫'+extras.mingGong+extras.mingNaYin);
+    if (extras.shenGong) plate.push('身宫'+extras.shenGong+extras.shenNaYin);
+    paras.plate = [plate.join('。')+'。'];
+    paras.relations = relations;
+    paras.shensha = shensha.length ? shensha : ['常用神煞未见'];
+    paras.strength = strengthParas(dayGan, dmEl, level, monthZhi, monthMain, lingRel, roots, stemNotes, hourUnknown, geju);
     paras.wuxing = wuxingParas(use, dmEl, monthZhi, level);
     paras.gods = godParas(groups);
     paras.career = careerParas(groups, level, use);
@@ -377,6 +393,7 @@
     paras.zy = zyParas(zy);
     var flow = flowYears(asOf, dayGan, dayZhi, zhis[0], sex);
     paras.years = flow.paras;
+    paras.loveYun = loveYunParas(steps, dayGan, dayZhi, sex);
     paras.tips = tipParas(pillars, dayZhi, use, groups, stars);
 
     var cover = {
@@ -399,6 +416,9 @@
       use:use,
       counts:counts,
       pillars:pillars,
+      extras:extras,
+      shensha:shensha,
+      geju:geju,
       groups:groups,
       meta:meta,
       forward:forward,
@@ -442,11 +462,12 @@
       return lines;
     }
 
-    function strengthParas(dayGan, dmEl, level, monthZhi, monthMain, lingRel, roots, stemNotes, hourUnknown){
+    function strengthParas(dayGan, dmEl, level, monthZhi, monthMain, lingRel, roots, stemNotes, hourUnknown, geju){
       var lingWord = {同:'与日主同类，日主当令',生:'生日主，日主得生',泄:'是日主所生，月令在泄身',耗:'是日主所克，月令在耗身',克:'克日主，日主不得令'}[lingRel];
       var lines = [];
       lines.push('日主是'+dayGan+dmEl+'。'+DM_TEMP[dayGan]);
       lines.push('月令是'+monthZhi+'，本气'+monthMain+GAN_EL[monthMain]+'，'+lingWord+'。');
+      lines.push(geju);
       if (!roots.length) lines.push('地支不通根。');
       else lines.push('通根在'+roots.map(function(r){return r.zhi+'中的'+r.gan+'（'+r.rank+'）'}).join('、')+'。'+(roots.some(function(r){return r.rank==='本气'})?'有本气根。':(roots.every(function(r){return r.rank==='余气'})?'根都在余气，不深。':'根在中气或余气。')));
       lines.push('天干上，'+stemNotes.map(function(s){return s.pillar+s.gan+'为'+s.god+'，'+({同:'帮身',生:'生身',泄:'泄身',耗:'耗身',克:'克身'}[s.rel])}).join('；')+'。');
@@ -534,15 +555,15 @@
     }
     function yunParas(forward, jie, yun, hourUnknown, steps, currentIdx, use, dayGan){
       var lines = [];
+      var named = steps.filter(function(s){return s.gz});
       lines.push('此造'+(forward?'顺排':'逆排')+'，起运于'+jie.getName()+'，约'+yun.getStartYear()+'岁'+yun.getStartMonth()+'个月'+yun.getStartDay()+'天。');
       if (hourUnknown) lines.push('时辰未定，起运按正午估算，交运早晚会随真实时辰移动。大运细节有限。');
-      if (currentIdx===0) lines.push('今年尚在起运之前。');
-      else lines.push('今年落在'+steps[currentIdx].gz+'。');
-      steps.forEach(function(s){
-        if (!s.show || !s.gz) return;
-        var mark = s.current ? '此为当前十年。' : '';
-        lines.push(s.gz+'，'+s.startAge+'至'+s.endAge+'岁（'+s.startYear+'–'+s.endYear+'）。天干'+s.gz[0]+'为'+s.ganGod+'，地支本气为'+s.zhiGod+'。'+yunInteract(s, use)+mark);
-      });
+      if (named.length) lines.push('大运十步，自'+named[0].gz+'至'+named[named.length-1].gz+'。');
+      if (currentIdx===0 || !steps[currentIdx] || !steps[currentIdx].gz) lines.push('今年尚在起运之前。');
+      else {
+        var s = steps[currentIdx];
+        lines.push('今年落在'+s.gz+'（'+s.startAge+'至'+s.endAge+'岁，'+s.startYear+'–'+s.endYear+'）。天干'+s.gz[0]+'为'+s.ganGod+'。'+yunInteract(s, use));
+      }
       return lines;
     }
 
@@ -661,10 +682,105 @@
       return [p1, p2, p3];
     }
 
-      function plain(report){
-    var p = report.paras;
-    return [].concat(p.pillars, p.strength, p.wuxing, p.gods, p.career, p.yun, p.palace, p.zy, p.years, p.tips).join('\n');
-  }
+    function gejuLine(monthMain, gans){
+      var god = shiShen(gans[2], monthMain);
+      var where = [];
+      gans.forEach(function(g, i){ if (g===monthMain) where.push(['年干','月干','日干','时干'][i]); });
+      if (!where.length) return '月令本气未透，不以常格单论。';
+      var name = {比肩:'建禄',劫财:'月劫',正官:'正官格',七杀:'七杀格',正财:'正财格',偏财:'偏财格',正印:'正印格',偏印:'偏印格',食神:'食神格',伤官:'伤官格'}[god];
+      return '月令'+monthMain+'透于'+where.join('、')+'，'+name+'。';
+    }
+    function shenSha(dayGan, yearZhi, dayZhi, pillars){
+      var vis = pillars.filter(function(p){return !p.unknown});
+      var mark = [];
+      function take(name, before){
+        var n0 = mark.length;
+        var bucket = [];
+        var seen = {};
+        vis.forEach(function(p){
+          if (!before(p.zhi)) return;
+          var label = p.label.replace('柱','支')+p.zhi;
+          if (seen[label]) return;
+          seen[label]=1;
+          bucket.push(label);
+        });
+        bucket.forEach(function(s){ mark.push(name+'在'+s); });
+        return n0;
+      }
+      var ty = {甲:'丑未',戊:'丑未',乙:'子申',己:'子申',丙:'亥酉',丁:'亥酉',壬:'巳卯',癸:'巳卯',庚:'午寅',辛:'午寅'}[dayGan]||'';
+      take('天乙贵人', function(z){return ty.indexOf(z)>=0});
+      var wc = {甲:'巳',乙:'午',丙:'申',丁:'酉',戊:'申',己:'酉',庚:'亥',辛:'子',壬:'寅',癸:'卯'}[dayGan];
+      take('文昌', function(z){return z===wc});
+      var horses = {};
+      [yearZhi, dayZhi].forEach(function(z){
+        var h = {申:'寅',子:'寅',辰:'寅',寅:'申',午:'申',戌:'申',亥:'巳',卯:'巳',未:'巳',巳:'亥',酉:'亥',丑:'亥'}[z];
+        if (h) horses[h]=1;
+      });
+      take('驿马', function(z){return horses[z]});
+      var hg = {};
+      [yearZhi, dayZhi].forEach(function(z){
+        var h = {申:'辰',子:'辰',辰:'辰',寅:'戌',午:'戌',戌:'戌',亥:'未',卯:'未',未:'未',巳:'丑',酉:'丑',丑:'丑'}[z];
+        if (h) hg[h]=1;
+      });
+      take('华盖', function(z){return hg[z]});
+      var th = {};
+      [yearZhi, dayZhi].forEach(function(z){ if (TAOHUA[z]) th[TAOHUA[z]]=1; });
+      take('桃花', function(z){return th[z]});
+      var yr = {甲:'卯',乙:'寅',丙:'午',戊:'午',丁:'巳',己:'巳',庚:'酉',辛:'申',壬:'子',癸:'亥'}[dayGan];
+      take('羊刃', function(z){return z===yr});
+      return mark;
+    }
+    function relationFacts(pillars){
+      var vis = pillars.filter(function(p){return !p.unknown});
+      var bits = [];
+      var HAI = {子:'未',未:'子',丑:'午',午:'丑',寅:'巳',巳:'寅',卯:'辰',辰:'卯',申:'亥',亥:'申',酉:'戌',戌:'酉'};
+      var i, j;
+      for (i=0;i<vis.length;i++){
+        for (j=i+1;j<vis.length;j++){
+          var a=vis[i], b=vis[j];
+          if (LIUHE[a.zhi]===b.zhi) bits.push(a.zhi+'与'+b.zhi+'六合');
+          if (CHONG[a.zhi]===b.zhi) bits.push(a.zhi+'与'+b.zhi+'相冲');
+          if (HAI[a.zhi]===b.zhi) bits.push(a.zhi+'与'+b.zhi+'相害');
+        }
+      }
+      var zset = {};
+      vis.forEach(function(p){ zset[p.zhi]=(zset[p.zhi]||0)+1; });
+      [['申','子','辰'],['寅','午','戌'],['亥','卯','未'],['巳','酉','丑']].forEach(function(g){
+        var hit=g.filter(function(z){return zset[z]});
+        if (hit.length===3) bits.push(hit.join('')+'三合');
+        else if (hit.length===2) bits.push(hit.join('')+'半合');
+      });
+      [['寅','巳','申'],['丑','戌','未']].forEach(function(g){
+        var hit=g.filter(function(z){return zset[z]});
+        if (hit.length>=2) bits.push(hit.join('')+'相刑');
+      });
+      if (zset['子']&&zset['卯']) bits.push('子卯相刑');
+      ['辰','午','酉','亥'].forEach(function(z){ if (zset[z]>=2) bits.push(z+'自刑'); });
+      if (!bits.length) return ['柱间无合、冲、刑、害。'];
+      return [bits.join('，')+'。'];
+    }
+    function loveYunParas(steps, dayGan, dayZhi, sex){
+      var lines = [];
+      steps.forEach(function(s){
+        if (!s.gz) return;
+        var reasons = [];
+        var sg = shiShen(dayGan, s.gz[0]);
+        if (isSpouseGod(sg, sex)) reasons.push('天干'+s.gz[0]+'为'+sg);
+        hideOf(s.gz[1]).forEach(function(g){
+          var hg = shiShen(dayGan, g);
+          if (isSpouseGod(hg, sex)) reasons.push(s.gz[1]+'藏'+g+'为'+hg);
+        });
+        if (LIUHE[s.gz[1]]===dayZhi) reasons.push(s.gz[1]+'合夫妻宫'+dayZhi);
+        if (CHONG[s.gz[1]]===dayZhi) reasons.push(s.gz[1]+'冲夫妻宫'+dayZhi);
+        if (reasons.length) lines.push(s.gz+'（'+s.startAge+'–'+s.endAge+'岁，'+s.startYear+'–'+s.endYear+'）：'+reasons.join('，')+'。');
+      });
+      if (!lines.length) return ['已排大运里，没有十年见配偶星，也没有合冲夫妻宫。'];
+      return ['姻缘议题较显的十年：'].concat(lines);
+    }
+    function plain(report){
+      var p = report.paras;
+      return [].concat(p.pillars, p.plate, p.shensha, p.relations, p.strength, p.wuxing, p.gods, p.career, p.yun, p.palace, p.zy, p.loveYun, p.years, p.tips).join('\n');
+    }
 
   return {
     YEAR_MIN:YEAR_MIN,
