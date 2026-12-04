@@ -1,0 +1,190 @@
+/* node test/report.test.js */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const Bazi = require('../bazi.js');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+function between(src, a, b){
+  const i = src.indexOf(a), j = src.indexOf(b);
+  assert(i > 0 && j > i, 'markers missing');
+  return src.slice(i, j);
+}
+
+/* unlock block is the client-side P+18 path, with no order API */
+assert.strictEqual(html.includes('/order/redeem'), false);
+assert.strictEqual(html.includes('/order/get'), false);
+assert.strictEqual(html.includes('vercel.app'), false);
+assert.ok(html.includes("ORDER_USES_KEY='bazi_love_order_uses'"));
+assert.ok(html.includes('输入订单号'));
+assert.ok(html.includes("const COL='bz'"));
+assert.ok(html.includes('mantledb.sh'));
+assert.ok(html.includes('bazi.js'));
+assert.strictEqual(html.includes('月老'), false);
+assert.strictEqual(html.includes('小奶狗'), false);
+assert.strictEqual(html.includes('甜宠'), false);
+assert.strictEqual(html.includes('治愈暖'), false);
+assert.strictEqual(html.includes('portrait'), false);
+assert.strictEqual(html.includes('function pickArch'), false);
+['十道', '未来伴侣', '契合度', '❤'].forEach(s => assert.strictEqual(html.includes(s), false, s));
+
+const block = between(html, '/* ORDER_UNLOCK_START */', '/* ORDER_UNLOCK_END */');
+assert.strictEqual(block.includes('fetch'), false);
+assert.strictEqual(block.includes('vercel'), false);
+const store = { m: {} };
+const localStorage = {
+  getItem(k){ return store.m[k] || null },
+  setItem(k, v){ store.m[k] = String(v) }
+};
+const ORDER_MAX = 3;
+const ORDER_USES_KEY = 'bazi_love_order_uses';
+function normalizeCode(v){ return String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') }
+eval(block);
+assert.strictEqual(orderFormatError('P123'), 'invalid');
+assert.strictEqual(orderFormatError('P' + '1'.repeat(18)), 'invalid');
+assert.strictEqual(orderFormatError('P' + '8'.repeat(19).slice(0, 18)), 'invalid');
+assert.strictEqual(orderFormatError('P123456789012345678'), 'invalid');
+assert.strictEqual(orderFormatError('P135792468013579246'), '');
+assert.strictEqual(classifyInput('  p135792468013579246  ').type, 'order');
+assert.strictEqual(classifyInput('BZAB12').type, 'code');
+assert.strictEqual(classifyInput('P12345').type, 'order-invalid');
+const id = 'P135792468013579246';
+const a = redeemOrder(id);
+assert.strictEqual(a.ok, true);
+assert.strictEqual(a.uses, 1);
+assert.strictEqual(a.remaining, 2);
+assert.strictEqual(orderSuccessText(a), '验证成功，还可以测 2 次');
+assert.strictEqual(redeemOrder(id).remaining, 1);
+const last = redeemOrder(id);
+assert.strictEqual(last.remaining, 0);
+assert.strictEqual(orderSuccessText(last), '验证成功，这是最后一次');
+const over = redeemOrder(id);
+assert.strictEqual(over.uses, 4);
+assert.strictEqual(orderSuccessText(over), '验证成功');
+assert.strictEqual(JSON.parse(localStorage.getItem(ORDER_USES_KEY))[id], 4);
+assert.strictEqual(html.includes('P811316'), false);
+
+/* known chart: 公历 1984-02-15 12:00 */
+const male = Bazi.buildReport({ y: 1984, m: 2, d: 15, hour: 6, sex: 'm', city: '' }, { asOfYear: 2026 });
+assert.deepStrictEqual(male.pillars.slice(0, 4).map(p => p.gan + p.zhi), ['甲子', '丙寅', '己卯', '庚午']);
+assert.strictEqual(male.meta.lunar, '1984年正月十四');
+assert.strictEqual(male.pillars[0].ganGod, '正官');
+assert.strictEqual(male.pillars[1].ganGod, '正印');
+assert.strictEqual(male.pillars[2].ganGod, '日主');
+assert.strictEqual(male.pillars[3].ganGod, '伤官');
+assert.deepStrictEqual(male.pillars[1].hide.map(h => h.gan), ['甲', '丙', '戊']);
+assert.deepStrictEqual(male.pillars[1].zhiGods, ['正官', '正印', '劫财']);
+assert.deepStrictEqual(male.pillars[2].zhiGods, ['七杀']);
+assert.strictEqual(male.yearYang, true);
+assert.strictEqual(male.forward, true);
+assert.strictEqual(male.jieName, '惊蛰');
+assert.strictEqual(male.yunStart.year, 6);
+assert.strictEqual(male.level, '偏弱');
+assert.strictEqual(male.use.yong, '火');
+assert.deepStrictEqual(male.use.xi, ['土']);
+assert.deepStrictEqual(male.use.ji, ['木']);
+assert.strictEqual(male.zy.name, '星藏不露');
+assert.strictEqual(male.stars[0].god, '偏财');
+assert.strictEqual(male.stars[0].gan, '癸');
+const shown = male.steps.filter(s => s.show).map(s => s.gz);
+assert.deepStrictEqual(shown, ['己巳', '庚午', '辛未', '壬申']);
+assert.strictEqual(male.steps.find(s => s.current).gz, '庚午');
+assert.strictEqual(male.flow[0].nearest, true);
+assert.ok(male.flow[0].y <= male.flow[male.flow.length - 1].y);
+assert.strictEqual(male.flow.some(it => it.y < male.flow[0].y), false);
+const text = Bazi.plain(male);
+assert.strictEqual(text.includes('%'), false);
+assert.strictEqual(text.includes('月老'), false);
+assert.ok(text.includes('日主（'));
+assert.ok(text.includes('大运（'));
+assert.ok(text.includes('夫妻宫（'));
+assert.ok(text.includes('配偶星（'));
+assert.ok(text.includes('喜用（'));
+assert.ok(text.includes('三天折一年'));
+assert.ok(text.includes('顺排'));
+
+const female = Bazi.buildReport({ y: 1984, m: 2, d: 15, hour: 6, sex: 'f' }, { asOfYear: 2026 });
+assert.strictEqual(female.forward, false);
+assert.strictEqual(female.steps[1].gz, '乙丑');
+assert.strictEqual(female.zy.name, '干合相印');
+assert.strictEqual(female.stars[0].god, '正官');
+assert.strictEqual(female.stars[0].ganHe, true);
+
+/* 1990-01-27 辰时：己巳年，阴年，男逆女顺 */
+const y1990 = Bazi.buildReport({ y: 1990, m: 1, d: 27, hour: 4, sex: 'm' }, { asOfYear: 2026 });
+assert.strictEqual(y1990.pillars.map(p => p.gan + p.zhi).join(' '), '己巳 丁丑 壬辰 甲辰');
+assert.strictEqual(y1990.yearYang, false);
+assert.strictEqual(y1990.forward, false);
+assert.strictEqual(Bazi.buildReport({ y: 1990, m: 1, d: 27, hour: 4, sex: 'f' }, { asOfYear: 2026 }).forward, true);
+assert.strictEqual(y1990.pillars[0].ganGod, '正官');
+assert.strictEqual(y1990.pillars[3].ganGod, '食神');
+
+/* 闰四月 */
+const leap = Bazi.solarToLunar(2020, 5, 23);
+assert.strictEqual(leap.y, 2020);
+assert.strictEqual(leap.m, -4);
+assert.strictEqual(leap.d, 1);
+assert.strictEqual(leap.monthText, '闰四');
+const back = Bazi.lunarToSolar(2020, -4, 1);
+assert.deepStrictEqual(back, { y: 2020, m: 5, d: 23 });
+assert.strictEqual(Bazi.leapMonthOf(2020), 4);
+assert.strictEqual(Bazi.lunarMonthDays(2020, -4), 29);
+assert.strictEqual(Bazi.lunarMonthDays(2020, 4), 30);
+const leapChart = Bazi.buildReport({ y: back.y, m: back.m, d: back.d, hour: 6, sex: 'f' }, { asOfYear: 2026 });
+assert.strictEqual(leapChart.meta.lunar.indexOf('闰四') >= 0, true);
+
+/* 乌鲁木齐午时：经度校正会跨时辰 */
+const ur = Bazi.buildReport({ y: 1998, m: 6, d: 15, hour: 6, sex: 'm', city: '乌鲁木齐' }, { asOfYear: 2026 });
+assert.strictEqual(ur.shiftMin, -130);
+assert.strictEqual(ur.chartTime.h, 9);
+assert.strictEqual(ur.meta.calibrated, true);
+assert.ok(ur.meta.trueSolar.includes('巳时'));
+assert.strictEqual(ur.pillars[3].zhi, '巳');
+const plain = Bazi.buildReport({ y: 1998, m: 6, d: 15, hour: 6, sex: 'm' }, { asOfYear: 2026 });
+assert.strictEqual(plain.meta.calibrated, false);
+assert.strictEqual(plain.pillars[3].zhi, '午');
+assert.ok(Bazi.plain(plain).includes('未校准'));
+
+/* 时辰不明：不排时柱，大运标明有限 */
+const unk = Bazi.buildReport({ y: 1998, m: 6, d: 15, hour: -1, sex: 'f', city: '北京' }, { asOfYear: 2026 });
+assert.strictEqual(unk.hourUnknown, true);
+assert.strictEqual(unk.pillars[3].unknown, true);
+assert.strictEqual(unk.meta.calibrated, false);
+const unkText = Bazi.plain(unk);
+assert.ok(unkText.includes('大运的细节因此有限') || unkText.includes('细节因此有限'));
+const boundary = Bazi.buildReport({ y: 1984, m: 3, d: 5, hour: -1, sex: 'm' }, { asOfYear: 2026 });
+assert.ok(Bazi.plain(boundary).includes('节气交界'));
+assert.strictEqual(Bazi.plain(unk).includes('节气交界'), false);
+assert.ok(unkText.includes('只排年、月、日'));
+assert.strictEqual(unk.forward, Bazi.buildReport({ y: 1998, m: 6, d: 15, hour: 6, sex: 'f' }).forward);
+
+/* 十神表与藏干跟 lunar.js 一致 */
+const { LunarUtil } = require('../lunar.js');
+assert.strictEqual(Bazi.shiShen('甲', '己'), '正财');
+assert.strictEqual(Bazi.shiShen('甲', '庚'), '七杀');
+assert.strictEqual(Bazi.shiShen('己', '甲'), '正官');
+assert.strictEqual(Bazi.shiShen('己', '癸'), '偏财');
+assert.deepStrictEqual(Bazi.hideOf('寅'), LunarUtil.ZHI_HIDE_GAN['寅']);
+assert.deepStrictEqual(Bazi.hideOf('丑'), ['己', '癸', '辛']);
+
+/* 六种正缘类型都能从盘里推出来 */
+const want = new Set(['正星守宫', '偏星临宫', '干合相印', '支冲相磨', '星藏不露', '星透旁柱']);
+const seen = new Set();
+for (let y = 1984; y <= 1996 && seen.size < want.size; y++){
+  for (let month = 1; month <= 12 && seen.size < want.size; month += 2){
+    for (const sex of ['m', 'f']){
+      try {
+        const r = Bazi.buildReport({ y, m: month, d: 15, hour: 6, sex }, { asOfYear: 2026 });
+        seen.add(r.zy.name);
+      } catch (e) {}
+    }
+  }
+}
+for (const name of want) assert.ok(seen.has(name), 'missing type ' + name + ' got ' + [...seen].join(','));
+
+const banned = ['小奶狗', '甜宠', '治愈暖', '月老', '%', '方位就能', '准确率'];
+for (const s of banned) assert.strictEqual(text.includes(s), false, s);
+assert.ok(text.includes('不对应方位'));
+
+console.log('ok', male.pillars.map(p => p.gan + p.zhi).join(' '), male.zy.name, 'types', [...seen].join(' '));
