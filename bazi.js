@@ -385,6 +385,21 @@
     paras.relations = relations;
     paras.shensha = shensha.length ? shensha : ['常用神煞未见'];
     paras.strength = strengthParas(dayGan, dmEl, level, monthZhi, monthMain, lingRel, roots, stemNotes, hourUnknown, geju);
+    var early = earlyLifeParas({
+      age: Math.max(0, asOf - civil.y),
+      hourUnknown: hourUnknown,
+      dayGan: dayGan,
+      level: level,
+      geju: geju,
+      stemNotes: stemNotes,
+      shensha: shensha,
+      relations: relations,
+      zy: zy,
+      steps: steps,
+      use: use
+    });
+    paras.earlyTitle = early.title;
+    paras.earlyLife = early.lines;
     paras.wuxing = wuxingParas(use, dmEl, monthZhi, level);
     paras.gods = godParas(groups);
     paras.career = careerParas(groups, level, use);
@@ -777,9 +792,100 @@
       if (!lines.length) return ['已排大运里，没有十年见配偶星，也没有合冲夫妻宫。'];
       return ['姻缘议题较显的十年：'].concat(lines);
     }
+    function elSide(el, use){
+      if (!el || !use) return 0;
+      if (el===use.yong || use.xi.indexOf(el)>=0) return 1;
+      if (use.ji.indexOf(el)>=0) return -1;
+      return 0;
+    }
+    function earlyLifeParas(o){
+      var young = o.age < 30;
+      var title = young ? '早年写照' : '前半生写照';
+      var phase = young ? '这几年' : '前半生';
+      var bucket = (o.level==='偏弱'||o.level==='中和偏弱') ? '弱' : ((o.level==='偏旺'||o.level==='中和偏旺') ? '旺' : '中');
+      var voice = {
+        甲:{弱:'甲木力浅。看着能扛，风一大你自己知道是在借力。',旺:'甲木身旺。方向一定，你很少回头。',中:'甲木刚好。你能弯，弯完还是往原处长。'},
+        乙:{弱:'乙木身弱。你顺着缝走，不硬顶，也不会停。',旺:'乙木偏旺。柔是外表，底下一直往前。',中:'乙木中和。你让人，不把自己让没。'},
+        丙:{弱:'丙火不旺。你要亮，也怕亮久了没人添。这一路你心里有数。',旺:'丙火偏旺。事情摊开你才安心。',中:'丙火中和。该照的时候你照，不是一直烧着。'},
+        丁:{弱:'丁火力薄。热度不铺开，只落在少数人和事上。外人未必看得出来。',旺:'丁火偏旺。细节上你较真，而且能熬。',中:'丁火刚好。不铺满，该亮的地方你不灭。'},
+        戊:{弱:'戊土偏弱。你肯承事，承久了自己也知道沉。',旺:'戊土身旺。边界在你这儿，事情来了你先站住。',中:'戊土中和。你扛得住，也知道何时放下。'},
+        己:{弱:'己土偏弱。面上能把零碎收成一块，心里其实一直在找能靠一靠的地方。外人未必看得出来。',旺:'己土偏旺。实在的结果你要看见，空转你待不久。',中:'己土中和。你收得住事，也不把人困死。'},
+        庚:{弱:'庚金力不足。原则还在，硬碰的时候你会先收一下。',旺:'庚金偏旺。话可以直，定了就少改口。',中:'庚金刚好。你讲清楚，也留得住一句转圜。'},
+        辛:{弱:'辛金偏弱。分寸在，底气要慢慢攒。这一路你心里有数。',旺:'辛金偏旺。外面可以柔，里面的标准不让。',中:'辛金中和。你要完成度，不拿场面换。'},
+        壬:{弱:'壬水不旺。思路铺得开，铺完你得自己收一条主线。',旺:'壬水偏旺。线多，你也走得动，不容易只留一条。',中:'壬水刚好。能铺开，也收得回来。'},
+        癸:{弱:'癸水力薄。影响是渗进去的，不是当场表态。外人未必看得出来。',旺:'癸水偏旺。感受细，而且留得住。',中:'癸水中和。你慢，但不是没主意。'}
+      };
+      var lines = [];
+      lines.push(voice[o.dayGan][bucket]);
+      var g = o.geju || '';
+      var gline = '';
+      if (g.indexOf('未透')>=0) gline = '月令那一字没透出来。你的好处不写在脸上。';
+      else if (g.indexOf('建禄')>=0) gline = phase+'多半靠自己，靠人的时候少。';
+      else if (g.indexOf('月劫')>=0) gline = '同辈的力来得早。你要作主，也容易跟别人抢同一件事。';
+      else if (g.indexOf('正官格')>=0) gline = '正官透着。'+(young?'这几年':'早年')+'就被眼色和规矩管过，你记得，不一定争。';
+      else if (g.indexOf('七杀格')>=0) gline = '七杀当令。压力来得直，你先把结果做出来。';
+      else if (g.indexOf('正印格')>=0) gline = '印星透着。你习惯先想明白，急的人觉得你慢。';
+      else if (g.indexOf('偏印格')>=0) gline = '偏印透着。你想得偏，热闹里反而更清楚。';
+      else if (g.indexOf('正财格')>=0) gline = '正财透着。进出你心里有账。';
+      else if (g.indexOf('偏财格')>=0) gline = '偏财透着。机会来得散，你知道哪一笔留不住。';
+      else if (g.indexOf('食神格')>=0) gline = '食神透着。想法你要做成具体的东西，话留余地。';
+      else if (g.indexOf('伤官格')>=0) gline = '伤官透着。标准高，含糊的安排你待不久。';
+      if (gline) lines.push(gline);
+      if (!o.hourUnknown){
+        var walked = (o.steps||[]).filter(function(s){return s.gz && s.startAge<=o.age && s.startAge<36});
+        if (walked.length){
+          var scores = walked.map(function(s){return elSide(s.ganEl, o.use)+elSide(s.zhiMainEl, o.use)});
+          var first = scores[0];
+          var rest = scores.slice(1);
+          var pos = rest.filter(function(n){return n>0}).length;
+          var neg = rest.filter(function(n){return n<0}).length;
+          var yunLine;
+          if (!rest.length){
+            yunLine = young ? '这几年就这一步在走，轻重你已经感觉到了。' : '前半生刚走进第一步，轻重已经在身上。';
+          } else if (first<0 && pos>neg){
+            yunLine = (young?'这几年起头并不松，后来才接上顺一点的气。':'前半生起头并不顺，后来喜用接上。日子是慢慢拢住的。你心里有数。');
+          } else if (first===0 && pos>neg){
+            yunLine = (young?'这几年起头平，后来才顺一点。':'前半生起头平，后来喜用接上。日子是慢慢拢住的。你心里有数。');
+          } else if (first>0 && neg>pos){
+            yunLine = (young?'这几年开头还轻，后面开始压。':'前半生开头还轻，后面忌神压上来。你不是一直顺。');
+          } else if (pos>neg && first>0){
+            yunLine = (young?'这几年喜用多些，不是没紧过。':'前半生里喜用接得多。不是没紧过，紧完有地方落。');
+          } else if (neg>pos){
+            yunLine = (young?'这几年压你的气多。外人未必看得出来。':'前半生忌神来得多。你是自己过来的，外人看着未必那么难。');
+          } else {
+            yunLine = (young?'这几年一会儿松、一会儿紧。':'前半生一会儿扶你，一会儿压你。你习惯了事情忽然变脸。外人未必看得出来。');
+          }
+          lines.push(yunLine);
+        }
+      }
+      var shenLine = '';
+      var tags = (o.shensha||[]).join(' ');
+      if (tags.indexOf('驿马')>=0) shenLine = '驿马在命里。人可以坐着，心早走了。';
+      else if (tags.indexOf('华盖')>=0) shenLine = '华盖在。热闹过去，你还是要自己把事情想完。';
+      else if (tags.indexOf('羊刃')>=0) shenLine = '羊刃在。让步之前，你先有一股不肯让的劲。';
+      else if (tags.indexOf('桃花')>=0) shenLine = young ? '桃花已在。这几年有人近你，先不必把它说满。' : '桃花落得早。人缘不是后来才有的。';
+      else if (tags.indexOf('文昌')>=0) shenLine = '文昌在。字句和琢磨，对你不是点缀。';
+      else if (tags.indexOf('天乙贵人')>=0) shenLine = '关键处有人递过手。你记得是谁，不一定说出来。';
+      if (shenLine) lines.push(shenLine);
+      if (!young && o.zy){
+        var id = o.zy.id;
+        var spouse = '';
+        if (id==='hide') spouse = '配偶星藏着不透。感情不声张，是相处久了才认清的那种。';
+        else if (id==='he') spouse = '配偶星与日主相合。你要的是对得上，不是场面。';
+        else if (id==='chong') spouse = '夫妻宫那边有冲。亲近的人也会跟你顶一下，你心里有数。';
+        else if (id==='zheng') spouse = '正星守在夫妻宫。你要的是还在，不是忽然。';
+        else if (id==='pian') spouse = '偏星坐在夫妻宫。人近，步子却不按你排的来。';
+        else if (id==='tou') spouse = '配偶星透在旁处。人多半从原有的圈子里来。';
+        if (spouse && lines.length<5) lines.push(spouse);
+      }
+      var shang = (o.stemNotes||[]).filter(function(s){return s.god==='伤官'});
+      if (shang.length && g.indexOf('伤官')<0 && lines.length<5) lines.push('伤官在'+shang[0].pillar+'。含糊的话，你听不下去。');
+      if (lines.length>5) lines = lines.slice(0,5);
+      return {title:title, lines:lines};
+    }
     function plain(report){
       var p = report.paras;
-      return [].concat(p.pillars, p.plate, p.shensha, p.relations, p.strength, p.wuxing, p.gods, p.career, p.yun, p.palace, p.zy, p.loveYun, p.years, p.tips).join('\n');
+      return [].concat(p.pillars, p.plate, p.shensha, p.relations, p.strength, p.earlyLife, p.wuxing, p.gods, p.career, p.yun, p.palace, p.zy, p.loveYun, p.years, p.tips).join('\n');
     }
 
   return {
