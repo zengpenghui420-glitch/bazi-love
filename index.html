@@ -287,7 +287,7 @@ function renderResult(){
     +'<section class="sec ming" id="secEarly"><h3><span>四</span>'+esc(r.paras.earlyTitle)+'</h3>'+parasHtml(r.paras.earlyLife)+'</section>'
     +'<section class="sec"><h3><span>五</span>五行与喜用忌</h3>'+barsHtml(r.counts)+parasHtml(r.paras.wuxing)+'</section>'
     +'<section class="sec" id="secGods"><h3><span>六</span>十神看你</h3>'+parasHtml(r.paras.gods)+'</section>'
-    +'<section class="sec"><h3><span>七</span>事业与财运倾向</h3>'+parasHtml(r.paras.career)+'</section>'
+    +'<section class="sec" id="secCareer"><h3><span>七</span>事业与财运倾向</h3>'+parasHtml(r.paras.career)+'</section>'
     +'<section class="sec" id="secYun"><h3><span>八</span>大运</h3><div class="yuntab">'+r.steps.filter(s=>s.gz).map(s=>'<div class="yr'+(s.current?' cur':'')+'"><b>'+esc(s.gz)+'</b><em>'+esc(s.ganGod)+'</em><small>'+(s.current?'当前 · ':'')+s.startAge+'–'+s.endAge+'岁 · '+s.startYear+'–'+s.endYear+'</small></div>').join('')+'</div>'+parasHtml(r.paras.yun)+'<div class="lessons" id="secLessons">'+r.steps.filter(s=>s.gz).map(s=>'<div class="ls'+(s.current?' cur':'')+'"><b>'+esc(s.gz)+'</b>'+s.lesson.map(t=>'<p class="p">'+esc(t)+'</p>').join('')+'</div>').join('')+'</div></section>'
     +'<section class="sec ming" id="secNow"><h3><span>九</span>当下十年</h3>'+parasHtml(r.paras.now)+'</section>'
     +'<h2 class="part" id="secLove"><i>下篇</i><b>你的姻缘</b></h2>'

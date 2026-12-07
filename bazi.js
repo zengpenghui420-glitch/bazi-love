@@ -509,15 +509,17 @@
     }
 
     function strengthParas(dayGan, dmEl, level, monthZhi, monthMain, lingRel, roots, stemNotes, hourUnknown, geju){
-      var lingWord = {同:'当令',生:'月令来生',泄:'月令在泄',耗:'月令在耗',克:'月令来克，不得令'}[lingRel];
+      var lingWord = {同:'当令，这个月的气帮你站着。',生:'月令来生，这个月的气在补你。',泄:'月令在泄，这个月的气把你的劲往外送。',耗:'月令在耗，这个月的气要你去应付别人。',克:'月令来克，不得令。出生那个月的气不托你，你要自己补一点力。'}[lingRel];
       var lines = [];
       lines.push('日主是'+dayGan+dmEl+'。'+DM_TEMP[dayGan]);
-      lines.push('月令'+monthZhi+'，本气'+monthMain+GAN_EL[monthMain]+'，'+lingWord+'。');
+      lines.push('月令'+monthZhi+'，本气'+monthMain+GAN_EL[monthMain]+'，'+lingWord);
       lines.push(geju);
+      var rankWord = {本气:'坐实的一层',中气:'次一层',余气:'只沾到一点'};
       if (!roots.length) lines.push('地支没有同类的根。站得住，靠的不是地支。');
-      else lines.push('根在'+roots.map(function(r){return r.zhi+'的'+r.gan}).join('、')+'。'+(roots.some(function(r){return r.rank==='本气'})?'根是实的。':'根不深。'));
+      else lines.push('根在'+roots.map(function(r){return r.zhi+'的'+r.gan+'，'+r.rank+'，'+rankWord[r.rank]}).join('；')+'。'+(roots.some(function(r){return r.rank==='本气'})?'托得住。':'根不深，底下托你的不多。'));
       lines.push(stemNotes.map(function(s){return s.pillar+s.gan+s.god}).join('，')+'。');
-      lines.push('合起来，'+level+'。'+(hourUnknown?'时柱未计入。':''));
+      var levelLife = {偏弱:'自己那点力不够满',中和偏弱:'力略不够满',中和:'力不大不小',中和偏旺:'劲略满',偏旺:'劲偏满，宜收一收'};
+      lines.push('合起来，'+level+'，'+(levelLife[level]||'')+'。'+(hourUnknown?'时柱未计入。':''));
       stemNotes.forEach(function(s){
         if (s.god==='伤官') lines.push('伤官在'+s.pillar+'。含糊的话，你听不下去。');
         else if (s.god==='食神') lines.push('食神在'+s.pillar+'。想法要落成东西，话留余地。');
@@ -538,15 +540,16 @@
     }
     function wuxingParas(use, dmEl, monthZhi, level){
       var lines = [];
-      if (use.mild) lines.push('日主中和。喜用参考'+use.yong+'、'+joinEls(use.xi)+'，无明显忌神。');
-      else lines.push('日主'+level+'。喜用'+[use.yong].concat(use.xi).join('、')+'，忌'+joinEls(use.ji)+'。');
+      if (use.mild) lines.push('日主中和。喜用参考'+use.yong+'、'+joinEls(use.xi)+'。'+usefulLife(use));
+      else lines.push('日主'+level+'。喜用'+[use.yong].concat(use.xi).join('、')+'，忌'+joinEls(use.ji)+'。'+usefulLife(use));
       var sea = seasonNote(monthZhi, use);
       if (sea) lines.push(sea);
       return lines;
     }
   function placeText(o){
-      if (o.where==='stem') return o.pillarName+'天干'+o.gan+'，透出';
-      return o.pillarName+o.zhi+'藏'+o.gan+'（'+o.rank+'）';
+      if (o.where==='stem') return o.pillarName+'天干'+o.gan+'，透出，摆在明面上';
+      var rankWord = {本气:'坐实的一层',中气:'次一层',余气:'只沾到一点'};
+      return o.pillarName+o.zhi+'藏'+o.gan+'（'+o.rank+'，'+rankWord[o.rank]+'）';
     }
     function godParas(groups){
       var bite = {
@@ -585,22 +588,23 @@
       var hitJi = els.filter(function(e){return use.ji.indexOf(e)>=0}).length;
       var hitXi = els.filter(function(e){return e===use.yong || use.xi.indexOf(e)>=0}).length;
       if (use.mild) return '这一步走'+step.ganGod+'与'+step.zhiGod+'，影响散在这十年里。';
-      if (hitJi===2) return '天干地支都近忌神，这十年宜守成。';
-      if (hitXi && hitJi) return '喜用与忌神同在这一步，十年里有拉有扶。';
-      if (hitXi===2) return '天干地支都近喜用，这十年适合把手头的事做完。';
-      if (hitXi===1) return '这一步一边近喜用，一边不是，十年里有扶也有泄。';
-      return '这一步与喜用、忌神都不叠在一起，影响散在这十年里。';
+      if (hitJi===2) return '天干地支都近忌神，都靠近费劲的一边。这十年宜守成。';
+      if (hitXi && hitJi) return '喜用与忌神同在这一步：一边有人托你，一边费劲。';
+      if (hitXi===2) return '天干地支都近喜用，都靠近帮你的一边。这十年适合把手头的事做完。';
+      if (hitXi===1) return '这一步一边近喜用，有人帮你一把，也有地方在耗你。不单看成顺。';
+      return '这一步跟帮你的气、耗你的气都不黏死。影响散在这十年里。';
     }
     function yunParas(forward, jie, yun, hourUnknown, steps, currentIdx, use, dayGan){
       var lines = [];
       var named = steps.filter(function(s){return s.gz});
-      lines.push('此造'+(forward?'顺排':'逆排')+'，起运于'+jie.getName()+'，约'+yun.getStartYear()+'岁'+yun.getStartMonth()+'个月'+yun.getStartDay()+'天。');
+      lines.push('此造'+(forward?'顺排，十年一步顺着数下去':'逆排，十年一步倒着数回去')+'，起运于'+jie.getName()+'，约'+yun.getStartYear()+'岁'+yun.getStartMonth()+'个月'+yun.getStartDay()+'天。');
       if (hourUnknown) lines.push('时辰未定，起运按正午估算，交运早晚会随真实时辰移动。大运细节有限。');
       if (named.length) lines.push('大运十步，自'+named[0].gz+'至'+named[named.length-1].gz+'。');
       if (currentIdx===0 || !steps[currentIdx] || !steps[currentIdx].gz) lines.push('今年尚在起运之前。');
       else {
         var s = steps[currentIdx];
-        lines.push('今年落在'+s.gz+'（'+s.startAge+'至'+s.endAge+'岁，'+s.startYear+'–'+s.endYear+'）。天干'+s.gz[0]+'为'+s.ganGod+'。'+yunInteract(s, use));
+        var godLife = {正官:'责任和眼色会近',七杀:'事情催你出结果',正印:'宜先想明白再走',偏印:'你更想自己琢磨',食神:'宜把想法做成东西',伤官:'含糊的安排你会烦',正财:'进出要有个数',偏财:'机会来得散',比肩:'你更要自己作主',劫财:'同辈和边界的事会近'};
+        lines.push('今年落在'+s.gz+'（'+s.startAge+'至'+s.endAge+'岁，'+s.startYear+'–'+s.endYear+'）。天干'+s.gz[0]+'为'+s.ganGod+(godLife[s.ganGod]?'，'+godLife[s.ganGod]:'')+'。'+yunInteract(s, use));
       }
       return lines;
     }
@@ -726,7 +730,8 @@
       gans.forEach(function(g, i){ if (g===monthMain) where.push(['年干','月干','日干','时干'][i]); });
       if (!where.length) return '月令本气未透，不以常格单论。';
       var name = {比肩:'建禄',劫财:'月劫',正官:'正官格',七杀:'七杀格',正财:'正财格',偏财:'偏财格',正印:'正印格',偏印:'偏印格',食神:'食神格',伤官:'伤官格'}[god];
-      return '月令'+monthMain+'透于'+where.join('、')+'，'+name+'。';
+      var life = {正官格:'规矩和别人的眼色，摆在明面上。',七杀格:'逼你出结果的那股劲，摆在明面上。',正印格:'先想明白再走，这是摆在明面上的。',偏印格:'往偏处想，这是摆在明面上的。',正财格:'进出要有账，这是摆在明面上的。',偏财格:'机会来得散，这是摆在明面上的。',食神格:'要把想法做成东西，这是摆在明面上的。',伤官格:'听不得含糊，这是摆在明面上的。',建禄:'靠自己，这是摆在明面上的。',月劫:'同辈的力，摆在明面上。'}[name]||'';
+      return '月令'+monthMain+'透于'+where.join('、')+'，'+name+'。透出来，就是别人也能看见。'+life;
     }
     function shenSha(dayGan, yearZhi, dayZhi, pillars){
       var vis = pillars.filter(function(p){return !p.unknown});
@@ -847,52 +852,41 @@
       var neg = rest.filter(function(n){return n<0}).length;
       if (!rest.length) return '前半生刚走进第一步。轻重已经在身上。';
       if (first<0 && pos>neg) return '前半生起头并不顺，后来喜用接上。不是一开始就有势。';
-      if (first===0 && pos>neg) return '前半生起头平，后来喜用接上。不是一开始就有势。你心里有数。';
+      if (first===0 && pos>neg) return '前半生起头平，后来喜用接上，帮你的那种做法才用得上。不是一开始就有势。';
       if (first>0 && neg>pos) return '前半生开头还轻，后面压上来。你不是一直顺。';
       if (neg>pos) return '前半生忌神来得多。你是自己过来的。外人看着未必那么难。';
       if (pos>neg) return '前半生里喜用接得多。紧过，也有地方落。';
       return '前半生一会儿扶你，一会儿压你。你习惯了事情忽然变脸。';
     }
+    function usefulLife(use){
+      var feel = {木:'往前顶、想管住局面',火:'把事情做热、做亮',土:'落到实处、慢慢收住',金:'把话说清、把界限划开',水:'放活一点、留出变化'};
+      function f(el){return feel[el]||el}
+      if (!use.ji.length) return '宜'+f(use.yong)+'，不必把一种做法用到头。';
+      return '日子宜'+[use.yong].concat(use.xi).map(f).join('，')+'；'+use.ji.map(f).join('，')+'，会更费劲。';
+    }
     function overviewParas(o){
       var lines = [];
       lines.push('据四柱取象，观性情与行运。');
       lines.push('命主象：'+o.imageName+'。');
-      lines.push('日主是'+o.dayGan+o.dmEl+'，'+o.level+'。');
-      var ling = {同:'月令与你同类。',生:'月令来生你。',泄:'月令在泄你。',耗:'月令在耗你。',克:'月令来克。不得令。'}[o.lingRel]||'';
-      lines.push('月令'+o.monthZhi+'，本气'+o.monthMain+'。'+ling);
-      if (o.geju.indexOf('未透')>=0) lines.push('月令那一字没透出来。好处不写在脸上。');
-      else if (o.geju.indexOf('正官格')>=0) lines.push('正官透着。眼色和规矩来得早。你记得，不一定争。');
-      else if (o.geju.indexOf('七杀格')>=0) lines.push('七杀当令。压力来得直。你先要结果。');
-      else if (o.geju.indexOf('建禄')>=0) lines.push('禄在月令。早年靠自己多。');
-      else if (o.geju.indexOf('月劫')>=0) lines.push('月劫。同辈的力来得早，边界也来得早。');
+      var levelLife = {偏弱:'自己那点力不够满',中和偏弱:'力略不够满',中和:'力不大不小',中和偏旺:'劲略满',偏旺:'劲偏满，宜收一收'};
+      lines.push('日主是'+o.dayGan+o.dmEl+'，'+o.level+'，'+(levelLife[o.level]||'')+'。');
+      var ling = {同:'月令与你同类，这个月的气帮你站着。',生:'月令来生你，这个月的气在补你。',泄:'月令在泄你，劲被往外送。',耗:'月令在耗你，要你去应付别人。',克:'月令来克。不得令。出生那个月的气不托你，你要自己补一点力。'}[o.lingRel]||'';
+      lines.push('月令'+o.monthZhi+'，本气'+o.monthMain+'，坐实的那一层。'+ling);
+      if (o.geju.indexOf('未透')>=0) lines.push('月令那一字没透出来，不摆在明面上。好处不写在脸上。');
+      else if (o.geju.indexOf('正官格')>=0) lines.push('正官格。规矩和别人的眼色，摆在明面上。');
+      else if (o.geju.indexOf('七杀格')>=0) lines.push('七杀格。逼你出结果的劲，摆在明面上。');
+      else if (o.geju.indexOf('建禄')>=0) lines.push('建禄。靠自己这件事，摆在明面上。');
+      else if (o.geju.indexOf('月劫')>=0) lines.push('月劫。同辈的力和边界，来得早。');
       else lines.push(o.geju);
-      if (o.use.ji.length) lines.push('喜用在'+[o.use.yong].concat(o.use.xi).join('、')+'，忌在'+o.use.ji.join('、')+'。');
-      else lines.push('日主中和。喜用只作参考，在'+o.use.yong+'。');
+      if (o.use.ji.length) lines.push('喜用在'+[o.use.yong].concat(o.use.xi).join('、')+'，忌在'+o.use.ji.join('、')+'。'+usefulLife(o.use));
+      else lines.push('日主中和。'+usefulLife(o.use));
       if (!o.roots.length) lines.push('地支没有深根。站得住，不靠地支托。');
-      else lines.push('根在'+o.roots.map(function(r){return r.zhi}).join('、')+'。'+(o.roots.some(function(r){return r.rank==='本气'})?'根是实的。':'根不深，收得住，不是扎死。'));
+      else lines.push('根在'+o.roots.map(function(r){return r.zhi}).join('、')+'。'+(o.roots.some(function(r){return r.rank==='本气'})?'根是实的，底下托得住。':'根不深，底下托你的不多。收得住，不是扎死。'));
       lines.push(arcLine(o));
-      var tags = (o.shensha||[]).join(' ');
-      if (tags.indexOf('驿马')>=0) lines.push('驿马在命里。人可以坐着，心会先走。');
-      else if (tags.indexOf('华盖')>=0) lines.push('华盖在。热闹过去，还是要自己把事情想完。');
-      else if (tags.indexOf('羊刃')>=0) lines.push('羊刃在。让之前，先有一股不肯让的劲。');
-      else if (tags.indexOf('桃花')>=0) lines.push(o.age<30?'桃花已在。这几年有人近，先不说满。':'桃花落得早。人缘不是后来才有的。');
-      else if (tags.indexOf('天乙贵人')>=0) lines.push('关键处有人递过手。你记得，不一定说。');
       var rel = (o.relations&&o.relations[0])||'';
       if (rel.indexOf('相冲')>=0) lines.push('柱里有冲。先头的安排，和后来的主意，会对一下。');
       else if (rel.indexOf('相刑')>=0) lines.push('柱里有刑。同一件事，你会跟自己较劲。');
       else if (rel.indexOf('六合')>=0) lines.push('柱里有合。容易顺着走，要看是不是你要的。');
-      (o.stemNotes||[]).forEach(function(s){
-        if (s.god==='伤官') lines.push('伤官在'+s.pillar+'。含糊的话，你听不下去。');
-      });
-      if (o.age>=30 && o.zy){
-        if (o.zy.id==='hide') lines.push('配偶星藏着不透。感情不写在脸上，是处久了才认清的那种。');
-        else if (o.zy.id==='he') lines.push('配偶星与日主相合。你要的是对得上，不是场面。');
-        else if (o.zy.id==='chong') lines.push('夫妻宫有冲。亲近的人也会顶你一下。你心里有数。');
-        else if (o.zy.id==='zheng') lines.push('正星守在夫妻宫。你要的是还在，不是忽然。');
-        else if (o.zy.id==='pian') lines.push('偏星坐在夫妻宫。人近，步子不按你排的来。');
-        else if (o.zy.id==='tou') lines.push('配偶星透在旁处。人多从原有的圈子里来。');
-      }
-      lines.push('这一路，你心里有数。');
       if (lines.length>15) lines = lines.slice(0,15);
       return lines;
     }
@@ -912,11 +906,11 @@
       var lines = [];
       lines.push('天干'+step.gz[0]+'为'+step.ganGod+'。'+(theme[step.ganGod]||'这一步有自己的轻重。'));
       var score = elSide(step.ganEl, use)+elSide(step.zhiMainEl, use);
-      if (score>=2) lines.push('干支都近喜用。宜把已经在做的事做完。');
-      else if (score<=-2) lines.push('干支都近忌神。宜守成，少铺新摊子。');
-      else if (score>0) lines.push('一边近喜用。有扶，也有走泄，不单看成顺。');
-      else if (score<0) lines.push('一边近忌神。有压，不必当成整十年都紧。');
-      else lines.push('跟喜用、忌神都不叠死。影响散在这十年里。');
+      if (score>=2) lines.push('干支都近喜用，都靠近帮你的一边。宜把已经在做的事做完。');
+      else if (score<=-2) lines.push('干支都近忌神，都靠近费劲的一边。宜守成，少铺新摊子。');
+      else if (score>0) lines.push('一边近喜用。有扶，也有走泄：有人帮你一把，也有地方在耗你。不单看成顺。');
+      else if (score<0) lines.push('一边近忌神。有压，是费劲的那一头来了，不必当成整十年都紧。');
+      else lines.push('跟喜用、忌神都不叠死。帮你的气、耗你的气都不黏住，这十年散着来。');
       var hits = loveHits(step, dayGan, dayZhi, sex);
       if (hits.some(function(r){return r.indexOf('冲')>=0})) lines.push('关系上会顶。亲近的人不一定顺着你。');
       else if (hits.some(function(r){return r.indexOf('合')>=0})) lines.push('关系上容易靠拢。近了，也要看是不是你要的。');
@@ -932,9 +926,10 @@
       if (!cur){
         lines.push(young?'尚未交上大运。这几年先看起运前的轻重。':'尚未交上大运。眼下还在起运之前。');
       } else {
-        lines.push((o.hourUnknown?'轮廓落在':'当下十年在')+cur.gz+'。天干'+cur.ganGod+'。'+(young?'这几年的步子就在这里，后头先不说满。':'节奏看这一步，不把十年收成一件事。'));
+        var godLife = {正官:'责任和别人的眼色会近一点',七杀:'事情催你出结果',正印:'宜先想明白再走',偏印:'你更想自己琢磨',食神:'宜把想法做成东西',伤官:'含糊的安排你会烦',正财:'进出要有个数',偏财:'机会来得散',比肩:'你更要自己作主',劫财:'同辈和边界的事会近'}[cur.ganGod]||'这一步有自己的轻重';
+        lines.push((o.hourUnknown?'轮廓落在':'当下十年在')+cur.gz+'。天干'+cur.ganGod+'，'+godLife+'。'+(young?'这几年的步子就在这里，后头先不说满。':'节奏看这一步，不把十年收成一件事。'));
         var score = elSide(cur.ganEl, o.use)+elSide(cur.zhiMainEl, o.use);
-        if (score>0) lines.push('这一步的气偏扶。宜把正事往前送，不必催自己换一条路。');
+        if (score>0) lines.push('这一步的气偏扶，有人托着你。宜把正事往前送，不必催自己换一条路。');
         else if (score<0) lines.push('这一步的气偏紧。宜守住已有的，少铺新的。');
         else lines.push('这一步不偏不倚。按自己的节奏走。');
       }
@@ -944,8 +939,9 @@
         var gz = Solar.fromYmd(y, 6, 15).getLunar().getEightChar().getYear();
         var god = shiShen(o.dayGan, gz[0]);
         var side = elSide(GAN_EL[hideOf(gz[1])[0]], o.use);
+        var godLife = {正官:'责任和眼色近一点',七杀:'事情催你出结果',正印:'宜先想明白',偏印:'你更想自己琢磨',食神:'宜把想法做成东西',伤官:'含糊的安排你会烦',正财:'进出要有个数',偏财:'机会来得散',比肩:'你更要自己作主',劫财:'同辈和边界的事会近'}[god]||'有自己的轻重';
         var pace = side>0?'气顺一点，宜把正事送出去。':(side<0?'气偏紧，宜守，少铺摊子。':'不偏不倚，按自己的节奏。');
-        lines.push(y+'年'+gz+'，'+god+'当令。'+pace);
+        lines.push(y+'年'+gz+'，'+god+'当令，'+godLife+'。'+pace);
       }
       return lines;
     }
@@ -966,7 +962,7 @@
         丙:{弱:'丙火不旺。你要亮，也怕亮久了没人添。这一路你心里有数。',旺:'丙火偏旺。事情摊开你才安心。',中:'丙火中和。该照的时候你照，不是一直烧着。'},
         丁:{弱:'丁火力薄。热度不铺开，只落在少数人和事上。外人未必看得出来。',旺:'丁火偏旺。细节上你较真，而且能熬。',中:'丁火刚好。不铺满，该亮的地方你不灭。'},
         戊:{弱:'戊土偏弱。你肯承事，承久了自己也知道沉。',旺:'戊土身旺。边界在你这儿，事情来了你先站住。',中:'戊土中和。你扛得住，也知道何时放下。'},
-        己:{弱:'己土偏弱。面上能把零碎收成一块，心里其实一直在找能靠一靠的地方。外人未必看得出来。',旺:'己土偏旺。实在的结果你要看见，空转你待不久。',中:'己土中和。你收得住事，也不把人困死。'},
+        己:{弱:'外人看见你把事接住了。你自己知道，心里还在找能靠的地方。',旺:'你要看见实在的结果。空转，你待不久。',中:'你收得住事，也不把人困死。'},
         庚:{弱:'庚金力不足。原则还在，硬碰的时候你会先收一下。',旺:'庚金偏旺。话可以直，定了就少改口。',中:'庚金刚好。你讲清楚，也留得住一句转圜。'},
         辛:{弱:'辛金偏弱。分寸在，底气要慢慢攒。这一路你心里有数。',旺:'辛金偏旺。外面可以柔，里面的标准不让。',中:'辛金中和。你要完成度，不拿场面换。'},
         壬:{弱:'壬水不旺。思路铺得开，铺完你得自己收一条主线。',旺:'壬水偏旺。线多，你也走得动，不容易只留一条。',中:'壬水刚好。能铺开，也收得回来。'},
@@ -979,7 +975,7 @@
       if (g.indexOf('未透')>=0) gline = '月令那一字没透出来。你的好处不写在脸上。';
       else if (g.indexOf('建禄')>=0) gline = phase+'多半靠自己，靠人的时候少。';
       else if (g.indexOf('月劫')>=0) gline = '同辈的力来得早。你要作主，也容易跟别人抢同一件事。';
-      else if (g.indexOf('正官格')>=0) gline = '正官透着。'+(young?'这几年':'早年')+'就被眼色和规矩管过，你记得，不一定争。';
+      else if (g.indexOf('正官格')>=0) gline = (young?'这几年':'早年')+'你按别人的眼色把事做完。争，是后来才有的。';
       else if (g.indexOf('七杀格')>=0) gline = '七杀当令。压力来得直，你先把结果做出来。';
       else if (g.indexOf('正印格')>=0) gline = '印星透着。你习惯先想明白，急的人觉得你慢。';
       else if (g.indexOf('偏印格')>=0) gline = '偏印透着。你想得偏，热闹里反而更清楚。';
@@ -1002,7 +998,7 @@
           } else if (first<0 && pos>neg){
             yunLine = (young?'这几年起头并不松，后来才接上顺一点的气。':'前半生起头并不顺，后来喜用接上。日子是慢慢拢住的。你心里有数。');
           } else if (first===0 && pos>neg){
-            yunLine = (young?'这几年起头平，后来才顺一点。':'前半生起头平，后来喜用接上。日子是慢慢拢住的。你心里有数。');
+            yunLine = (young?'这几年起头平，后来才顺一点。':'开头那些年并不松快。后头才慢慢拢得住日子。');
           } else if (first>0 && neg>pos){
             yunLine = (young?'这几年开头还轻，后面开始压。':'前半生开头还轻，后面忌神压上来。你不是一直顺。');
           } else if (pos>neg && first>0){
@@ -1017,7 +1013,7 @@
       }
       var shenLine = '';
       var tags = (o.shensha||[]).join(' ');
-      if (tags.indexOf('驿马')>=0) shenLine = '驿马在命里。人可以坐着，心早走了。';
+      if (tags.indexOf('驿马')>=0) shenLine = '人坐得住，心却老想往别处去。驿马在命里，那些年尤其这样。';
       else if (tags.indexOf('华盖')>=0) shenLine = '华盖在。热闹过去，你还是要自己把事情想完。';
       else if (tags.indexOf('羊刃')>=0) shenLine = '羊刃在。让步之前，你先有一股不肯让的劲。';
       else if (tags.indexOf('桃花')>=0) shenLine = young ? '桃花已在。这几年有人近你，先不必把它说满。' : '桃花落得早。人缘不是后来才有的。';
