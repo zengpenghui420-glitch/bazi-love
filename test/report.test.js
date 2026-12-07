@@ -126,6 +126,20 @@ assert.ok(text.includes('喜用火、土，忌木'));
 assert.ok(text.includes('此造顺排'));
 assert.ok(text.includes('起运于惊蛰'));
 assert.ok(text.includes('正缘是「星藏不露」'));
+assert.ok(male.paras.overview.length>=8 && male.paras.overview.length<=15);
+assert.strictEqual(male.paras.imageName, '能收住的己土');
+assert.ok(male.paras.overview[0].includes('据四柱取象'));
+assert.ok(male.paras.overview.join('\n').includes('能收住的己土'));
+assert.ok(male.paras.overview.join('\n').includes('后来喜用接上'));
+const lessons = male.steps.filter(s => s.gz);
+assert.strictEqual(lessons.length, 10);
+lessons.forEach(s => assert.ok(s.lesson.length>=1 && s.lesson.length<=3, s.gz));
+assert.ok(lessons.find(s => s.gz==='庚午').lesson.join('').includes('伤官'));
+assert.ok(male.paras.now.join('\n').includes('当下十年在庚午'));
+assert.strictEqual(/结婚|离婚|大富贵/.test(male.paras.now.join('')), false);
+const gengLove = male.paras.loveYun.join('');
+const gengLesson = lessons.find(s => s.gz==='庚午').lesson.join('');
+assert.strictEqual(gengLove.includes('庚午'), gengLesson.includes('配偶星') || gengLesson.includes('关系上'));
 assert.strictEqual(male.paras.earlyTitle, '前半生写照');
 assert.ok(male.paras.earlyLife.length >= 3 && male.paras.earlyLife.length <= 5);
 const early = male.paras.earlyLife.join('\n');
@@ -167,6 +181,15 @@ const earlyU = unkEarly.paras.earlyLife.join('\n');
 assert.strictEqual(earlyU.includes('后来喜用接上'), false);
 assert.strictEqual(earlyU.includes('丁卯'), false);
 assert.ok(earlyU.includes('驿马在命里'));
+assert.notStrictEqual(female.paras.overview.join('\n'), male.paras.overview.join('\n'));
+assert.ok(female.paras.overview.join('\n').includes('相合'));
+assert.notStrictEqual(female.paras.now.join('\n'), male.paras.now.join('\n'));
+assert.strictEqual(young.paras.overview.join('\n').includes('前半生'), false);
+assert.ok(young.paras.now.join('\n').includes('这几年'));
+assert.strictEqual(young.paras.now.join('\n').includes('前半生'), false);
+assert.strictEqual(unkEarly.paras.overview.join('\n').includes('后来喜用接上'), false);
+assert.ok(unkEarly.paras.now.join('\n').includes('时辰未定'));
+assert.ok(unkEarly.paras.now.join('\n').includes('轮廓'));
 
 /* 1990-01-27 辰时：己巳年，阴年，男逆女顺 */
 const y1990 = Bazi.buildReport({ y: 1990, m: 1, d: 27, hour: 4, sex: 'm' }, { asOfYear: 2026 });
@@ -249,7 +272,8 @@ const banned = [
   '某一年入选，只因三件事', '不打分，不排心', '沐浴位',
   '类型只根据最有力的那一处', '合冲只取五合',
   '不写长相', '不另取外貌', '不对应方位', '这与方位无关',
-  '十神（', '日主（', '喜用（', '大运（', '夫妻宫（', '配偶星（'
+  '十神（', '日主（', '喜用（', '大运（', '夫妻宫（', '配偶星（',
+  '不宜用含糊把事情带过', '大富贵', '血光'
 ];
 for (const s of banned) assert.strictEqual(text.includes(s), false, s);
 
