@@ -57,7 +57,7 @@ input[type=text],select{width:100%;padding:11px 12px;border:1px solid #E2C7AE;bo
 .sec{background:#FFFBF5;border:1px solid #EBD3BC;border-radius:18px;padding:16px 14px 14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(142,27,43,.05)}
 .sec h3{font-family:var(--serif);color:var(--red);font-size:17px;font-weight:700;margin-bottom:10px}
 .sec h3 span{display:inline-block;min-width:1.6em;color:var(--gold);margin-right:4px}
-.p{font-size:14px;line-height:1.85;color:#5E3A3E;margin:0 0 8px}
+.p{font-size:15.5px;line-height:1.95;color:#1C1014;font-weight:500;margin:0 0 12px;font-family:"WenQuanYi Micro Hei","Droid Sans Fallback","PingFang SC",var(--sans)}
 .chart{display:grid;grid-template-columns:42px repeat(4,1fr);border:1px solid #E8C9AE;border-radius:14px;overflow:hidden;background:#fff;margin-top:8px}
 .chart>div{padding:7px 2px;text-align:center;border-top:1px solid #F3E4D4;font-size:11px;line-height:1.45;color:#5E3A3E}
 .chart .h,.chart .corner{border-top:0;background:#FFF6EE;color:var(--muted);font-size:11px;font-family:var(--serif)}
@@ -78,8 +78,8 @@ input[type=text],select{width:100%;padding:11px 12px;border:1px solid #E2C7AE;bo
 .yr small{display:block;color:var(--muted);font-size:10px;line-height:1.35;margin-top:2px}
 .yr.cur{background:#F8E1DA;border-color:var(--red2)}
 .chart .tiny{font-size:10px;line-height:1.35}
-.factline{font-size:13px;line-height:1.7;color:#5E3A3E;margin:8px 0 0}
-.ming p{font-family:var(--serif);font-size:15px;line-height:1.95;color:#4A2028}
+.factline{font-size:14px;line-height:1.7;color:#1C1014;margin:8px 0 0;font-weight:500}
+.ming p{font-family:"WenQuanYi Micro Hei","Droid Sans Fallback",var(--sans);font-size:16px;line-height:2;color:#140C10;font-weight:600}
 .lessons{margin-top:8px}
 .ls{border-top:1px solid #F0E0D0;padding:8px 0 2px}
 .ls.cur{background:#FDF3EC;margin:0 -8px;padding:8px;border-radius:10px;border-top:0}
@@ -87,8 +87,8 @@ input[type=text],select{width:100%;padding:11px 12px;border:1px solid #E2C7AE;bo
 .zyname{text-align:center;border:1px solid #E7B7A8;border-radius:14px;padding:12px 10px;margin-bottom:10px;background:linear-gradient(180deg,#FFF8F3,#FDE8DC)}
 .zyname .k{font-family:var(--serif);letter-spacing:4px;color:var(--gold);font-size:12px}
 .zyname .n{font-family:var(--serif);font-size:26px;color:var(--red);font-weight:700;margin-top:4px}
-ol.tips{margin:0 0 0 1.2em;color:#5E3A3E}
-ol.tips li{font-size:14px;line-height:1.85;margin:0 0 8px}
+ol.tips{margin:0 0 0 1.2em;color:#1C1014}
+ol.tips li{font-size:15.5px;line-height:1.95;margin:0 0 12px;font-weight:500}
 .acts{display:flex;gap:10px;margin-top:4px}.acts .btn{font-size:15px;padding:12px;letter-spacing:1px}
 .mask{position:fixed;inset:0;background:rgba(40,10,15,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 .mask.show{display:flex}
@@ -288,11 +288,12 @@ function renderResult(){
     +'<section class="sec"><h3><span>五</span>五行与喜用忌</h3>'+barsHtml(r.counts)+parasHtml(r.paras.wuxing)+'</section>'
     +'<section class="sec" id="secGods"><h3><span>六</span>十神看你</h3>'+parasHtml(r.paras.gods)+'</section>'
     +'<section class="sec" id="secCareer"><h3><span>七</span>事业与财运倾向</h3>'+parasHtml(r.paras.career)+'</section>'
+    +'<section class="sec" id="secRemedy"><h3><span>附</span>改运</h3>'+parasHtml(r.paras.remedy)+'</section>'
     +'<section class="sec" id="secYun"><h3><span>八</span>大运</h3><div class="yuntab">'+r.steps.filter(s=>s.gz).map(s=>'<div class="yr'+(s.current?' cur':'')+'"><b>'+esc(s.gz)+'</b><em>'+esc(s.ganGod)+'</em><small>'+(s.current?'当前 · ':'')+s.startAge+'–'+s.endAge+'岁 · '+s.startYear+'–'+s.endYear+'</small></div>').join('')+'</div>'+parasHtml(r.paras.yun)+'<div class="lessons" id="secLessons">'+r.steps.filter(s=>s.gz).map(s=>'<div class="ls'+(s.current?' cur':'')+'"><b>'+esc(s.gz)+'</b>'+s.lesson.map(t=>'<p class="p">'+esc(t)+'</p>').join('')+'</div>').join('')+'</div></section>'
     +'<section class="sec ming" id="secNow"><h3><span>九</span>当下十年</h3>'+parasHtml(r.paras.now)+'</section>'
     +'<h2 class="part" id="secLove"><i>下篇</i><b>你的姻缘</b></h2>'
     +'<section class="sec"><h3><span>十</span>夫妻宫与配偶星</h3>'+parasHtml(r.paras.palace)+'</section>'
-    +'<section class="sec"><h3><span>十一</span>正缘类型</h3><div class="zyname"><div class="k">正缘类型</div><div class="n">'+esc(r.zy.name)+'</div></div>'+parasHtml(r.paras.zy)+'</section>'
+    +'<section class="sec" id="secZy"><h3><span>十一</span>正缘类型</h3><div class="zyname"><div class="k">正缘类型</div><div class="n">'+esc(r.zy.name)+'</div></div>'+parasHtml(r.paras.zy)+'<div id="secWindows">'+parasHtml(r.paras.windows)+'</div></section>'
     +'<section class="sec" id="secLoveYun"><h3><span>十二</span>姻缘大运</h3>'+parasHtml(r.paras.loveYun)+'</section>'
     +'<section class="sec"><h3><span>十三</span>姻缘流年</h3>'+parasHtml(r.paras.years)+'</section>'
     +'<section class="sec"><h3><span>十四</span>相处要点</h3><ol class="tips">'+r.paras.tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol></section>';
